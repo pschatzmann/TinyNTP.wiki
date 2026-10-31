@@ -32,7 +32,7 @@ The strings for all zones can be found in [posix_tz_db](https://github.com/nayar
 ```cpp
 ntp.setTimeZone(TZ_EUROPE_ZURICH);
 ```
-Unused defines don't use any memory, and a misspelled name is a compile error. The list is generated from [posix_tz_db](https://github.com/nayarsystems/posix_tz_db) (MIT License) with `tools/generate_timezones.py`, which can be run again to pick up rule changes. The macro list is in [TinyTimeZones.h](https://github.com/pschatzmann/TinyNTPClient/blob/main/src/TinyTimeZones.h).
+Unused defines don't use any memory, and a misspelled name is a compile error. The list is generated from [posix_tz_db](https://github.com/nayarsystems/posix_tz_db) (MIT License) with `tools/generate_timezones.py`, which can be run again to pick up rule changes. The macro list is in [TinyTimeZones.h](https://github.com/pschatzmann/TinyNTPClient/blob/main/src/TinyNTPClient/TinyTimeZones.h).
 
 A few zones can't be described by a POSIX string: Morocco, Western Sahara, Gaza and Hebron change their summer time every year for Ramadan. For Ireland the winter time is the "summer time" in the string, so `tm_isdst` is set in winter; the local time is correct.
 
