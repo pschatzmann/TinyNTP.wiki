@@ -19,21 +19,23 @@ The string reads: standard time name and offset (the sign is inverted: `-1` mean
 
 The strings for all zones can be found in [posix_tz_db](https://github.com/nayarsystems/posix_tz_db). A POSIX string contains only the current rules, so dates before the last rule change of a country can be wrong.
 
-## City dictionary
-`TinyTimeZoneDB` maps city names to POSIX TZ strings. You provide the array, so you only pay for the cities that you need:
-```cpp
-const TinyTimeZoneEntry cities[] = {
-    {"Europe/Zurich", "CET-1CEST,M3.5.0,M10.5.0/3"},
-    {"America/New_York", "EST5EDT,M3.2.0,M11.1.0"},
-    {"Asia/Tokyo", "JST-9"},
-};
-TinyTimeZoneDB timeZones(cities);
+## TZ defines
+`TinyTimeZones.h` (included by `TinyNTPClient.h`) defines the POSIX TZ string of every IANA time zone as a macro. The name is `TZ_` plus the IANA name in upper case, with all other characters replaced by `_`:
 
-ntp.setTimeZone(timeZones.find("Europe/Zurich"));  // "Zurich" works as well
+| IANA name | Define |
+|---|---|
+| Europe/Zurich | `TZ_EUROPE_ZURICH` |
+| America/New_York | `TZ_AMERICA_NEW_YORK` |
+| America/Argentina/Buenos_Aires | `TZ_AMERICA_ARGENTINA_BUENOS_AIRES` |
+| Etc/GMT+5 | `TZ_ETC_GMT_PLUS_5` |
+
+```cpp
+ntp.setTimeZone(TZ_EUROPE_ZURICH);
 ```
-`find()` ignores the case and returns `nullptr` for an unknown city.
+Unused defines don't use any memory, and a misspelled name is a compile error. The list is generated from [posix_tz_db](https://github.com/nayarsystems/posix_tz_db) (MIT License) with `tools/generate_timezones.py`, which can be run again to pick up rule changes. The macro list is in [TinyTimeZones.h](https://github.com/pschatzmann/TinyNTPClient/blob/main/src/TinyTimeZones.h).
+
+A few zones can't be described by a POSIX string: Morocco, Western Sahara, Gaza and Hebron change their summer time every year for Ramadan. For Ireland the winter time is the "summer time" in the string, so `tm_isdst` is set in winter; the local time is correct.
 
 ## Examples
 
-- [ntp-wifi-timezone](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-timezone/ntp-wifi-timezone.ino): local time for a POSIX TZ string
-- [ntp-wifi-city](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-city/ntp-wifi-city.ino): local time for a city from a dictionary
+- [ntp-wifi-timezone](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-timezone/ntp-wifi-timezone.ino): local time for `TZ_EUROPE_ZURICH`
