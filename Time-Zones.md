@@ -1,4 +1,3 @@
-# Time Zones
 
 By default the time is UTC. There are 3 ways to get the local time:
 
