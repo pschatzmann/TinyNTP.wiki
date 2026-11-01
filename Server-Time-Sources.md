@@ -66,7 +66,7 @@ server.begin(ntp);
 - Between two updates the client runs on `millis()` with a correction factor, so the time stays good between the updates. Update about once per hour.
 - Use only one kind of upstream server: don't mix servers that smear leap seconds (Google, Meta) with others.
 
-Complete sketch: [ntp-wifi-server](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-server/ntp-wifi-server.ino).
+Complete sketch: [ntp-wifi-server](https://github.com/pschatzmann/TinyNTP/blob/main/examples/ntp-wifi-server/ntp-wifi-server.ino).
 
 ## System time (ESP32, ESP8266)
 
@@ -149,7 +149,7 @@ void syncClock() {
   clockSource.setTime(rtc.now().unixtime(), 0);  // start of the second
 }
 ```
-Call `syncClock()` at the start and every few minutes, then `server.begin(clockSource)`. The complete sketch is [ntp-wifi-server-rtc](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-server-rtc/ntp-wifi-server-rtc.ino) (not tested on hardware).
+Call `syncClock()` at the start and every few minutes, then `server.begin(clockSource)`. The complete sketch is [ntp-wifi-server-rtc](https://github.com/pschatzmann/TinyNTP/blob/main/examples/ntp-wifi-server-rtc/ntp-wifi-server-rtc.ino) (not tested on hardware).
 
 - Without the wait for the second change, the time is only good to about **one second**: the RTC returns the whole second, but not how far we are in the second.
 - `millis()` is not as exact as the RTC, and the correction factor of the `TinyNTPClient` does not apply here: sync regularly.

@@ -21,7 +21,7 @@ void loop() {
   // ... call ntp.update() from time to time ...
 }
 ```
-The complete sketch is [ntp-wifi-server](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-server/ntp-wifi-server.ino).
+The complete sketch is [ntp-wifi-server](https://github.com/pschatzmann/TinyNTP/blob/main/examples/ntp-wifi-server/ntp-wifi-server.ino).
 
 ## Time source
 
