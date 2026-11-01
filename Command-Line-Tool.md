@@ -1,0 +1,60 @@
+`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server and can serve the time of your computer, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the UDP API is implemented with POSIX sockets, so it needs no Arduino emulator. IPv4 only.
+
+## Build
+
+```bash
+git clone https://github.com/pschatzmann/TinyNTP.git
+cd TinyNTP
+cmake -S tools/tinyntp -B build-tinyntp
+cmake --build build-tinyntp
+./build-tinyntp/tinyntp -h
+```
+The source is [tools/tinyntp/tinyntp.cpp](https://github.com/pschatzmann/TinyNTP/blob/main/tools/tinyntp/tinyntp.cpp).
+
+## Show the time of an NTP server
+
+```
+$ tinyntp 216.239.35.0 -z "CET-1CEST,M3.5.0,M10.5.0/3"
+server:        216.239.35.0:123
+UTC:           2026-11-01 05:47:20.701
+local:         2026-11-01 06:47:20.701 CET
+clock offset:  +0.005 s (server - this computer)
+```
+- The server is a host name or an IPv4 address. The default is `pool.ntp.org`.
+- `-z` is a [POSIX TZ string](Time-Zones) and adds the local time, including summer time (`(summer time)` is shown while it is active).
+- The clock offset compares the time from the server with the clock of your computer. It includes the network delay, so it is accurate to a few ms at best: it is a quick check, not a replacement for `chrony` or `ntpd`.
+- The exit code is 0 on success, 1 if the server did not answer and 2 for wrong options.
+
+## Serve the time of this computer
+
+```
+$ tinyntp serve -p 12345 -s 2
+serving the time of this computer on UDP port 12345 (stratum 2), stop with ctrl-c
+```
+- The server answers with the clock of your computer (`TinySystemTimeSource`): make sure that it is synchronized.
+- The default port is 123, which needs root. Use `-p` with another port, then query it with `tinyntp <ip of the computer> -p 12345`. Devices with a `TinyNTPClient` can use the port as well (`TinyNTPClient::TinyNTPClient(server, port)`).
+- Stop it with ctrl-c: the number of served requests is printed.
+- There is no rate limit and no access control: use it in a trusted network only.
+
+## Options
+
+| Option | Description |
+|---|---|
+| `-p <port>` | Port of the server (default: 123) |
+| `-t <ms>` | Time to wait for the response (default: 3000) |
+| `-z <tz>` | POSIX TZ string to show the local time |
+| `-s <stratum>` | `serve`: the stratum that is reported (default: 3) |
+| `-v` | Show diagnostic messages |
+| `-h` | Show the help |
+
+## How it uses the library
+
+The tool shows what a UDP class for a new platform has to provide: a small `PosixUDP` class with the methods from the [UDP Stacks](UDP-Stacks) page, and a `millis()` function and a `Serial` object, which the client expects. The rest is a few lines:
+
+```cpp
+TinyNTPClient<PosixUDP> ntp(server, port, timeoutMs);
+ntp.setLocalPort(49152 + getpid() % 16000);  // port 123 is used by the system
+ntp.setTimeZone(tz);
+ntp.begin();
+std::tm local = ntp.getLocalTm();
+```
