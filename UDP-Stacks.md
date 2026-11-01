@@ -21,6 +21,8 @@ The library uses only these methods of the Arduino `UDP` API:
 | `available()`, `read(uint8_t*, size_t)` | read the response |
 | `stop()` | close the socket |
 
+The [NTP Server](NTP-Server) additionally needs `remoteIP()`, `remotePort()` and `beginPacket(IPAddress, uint16_t)` to answer the sender of a request.
+
 Any class with these methods works, so the list below is only a guide to the usual ones.
 
 ## Stacks
@@ -105,7 +107,7 @@ TinyNTPClient<MyUDP> ntp("pool.ntp.org");
 
 ## Notes
 
-- The client binds the local socket to the same port as the NTP server (123 by default). If another service on the device uses this port, the update fails.
+- The client binds the local socket to the same port as the NTP server (123 by default). If another service on the device uses this port (e.g. a `TinyNTPServer`), the update fails: use `ntp.setLocalPort()` to select a different local port.
 - Use the IP address of the NTP server if your stack has no (or an unreliable) DNS resolver.
 - The NTP response is awaited for the timeout that you pass to the constructor (default 6000 ms), during which `update()` blocks.
 - The UDP object is a member of the client: `ntp.getUDP()` gives access to it, e.g. for stack specific settings.
