@@ -20,7 +20,7 @@ The tests take about 40 seconds: most of that time the tool test waits for the 1
 | `test_timesetting` | Setting the time over the network: valid requests, wrong secret, tampering with every byte, replays, the nonce lifetime of 10 s (also at the overflow of `millis()`), times before 2020, sources that cannot be set, junk packets |
 | `test_timesetmessage` | The message format and its signature |
 | `test_namespace_*` | The namespace: `TinyNTP.h` uses it, also without `ARDUINO`; with `NO_TINY_NTP_NAMESPACE` it does not, your own classes with the same names do not collide, and the plain names do not compile |
-| `test_tool` | The command line tool together with a device (both built with the emulator), and the protocol for setting the time implemented a second time in python (replay, tampering, expiry) |
+| `test_tool` | The command line tool together with a device (both built with the emulator): querying, serving, setting the time, the protocol for setting the time implemented a second time in python (replay, tampering, expiry), and the time zones: lookup by name and city, the table of the tool against the `TZ_*` defines, and the detection of the time zone of the computer with different `TZ` values |
 | `test_emulator` | The library with the real Arduino API of the emulator, over real sockets: `WiFiUDP`, `EthernetUDP`, `IPAddress`, host names, a server without time, setting the time. The examples are compiled for the desktop as well |
 
 The tests of the client, the server and the time setting use a simulated environment (`tests/mock.h`): a `millis()` that the test controls and a UDP class that works on packets in memory. They are fast and deterministic, and they can look at every byte and test timeouts and the overflow of `millis()` without waiting.

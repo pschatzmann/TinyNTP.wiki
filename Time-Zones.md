@@ -20,6 +20,8 @@ The time zone does not change `getTimeMs()` and `getTm()`, which stay UTC: the l
 
 The string reads: standard time name and offset (the sign is inverted: `-1` means UTC+1), the summer time name, and the rules for the start and the end of summer time. `M3.5.0` is the last (5) Sunday (0) in March (3), `/3` is the time of day (default 02:00). Use either the fixed offset or the time zone, not both.
 
+To find the string of a zone, or of your own computer, use the [command line tool](Command-Line-Tool#time-zones): `tinyntp tz zurich` or just `tinyntp tz`.
+
 The strings for all zones can be found in [posix_tz_db](https://github.com/nayarsystems/posix_tz_db). A POSIX string contains only the current rules, so dates before the last rule change of a country can be wrong.
 
 ## TZ defines

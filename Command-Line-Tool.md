@@ -1,4 +1,4 @@
-`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server, can serve the time of your computer and can set the time of a device, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the Arduino API (`EthernetUDP`, `millis()`, `Serial`) comes from the [Arduino emulator](https://github.com/pschatzmann/arduino-emulator). IPv4 only.
+`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server, can serve the time of your computer, can set the time of a device and finds the [POSIX TZ string](Time-Zones) of a time zone or of your computer, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the Arduino API (`EthernetUDP`, `millis()`, `Serial`) comes from the [Arduino emulator](https://github.com/pschatzmann/arduino-emulator). IPv4 only.
 
 ## Build
 
@@ -24,7 +24,7 @@ clock offset:  +0.005 s (server - this computer)
 - The server is a host name or an IPv4 address. The default is `pool.ntp.org`.
 - `-z` is a [POSIX TZ string](Time-Zones) and adds the local time, including summer time (`(summer time)` is shown while it is active).
 - The clock offset compares the time from the server with the clock of your computer. It includes the network delay, so it is accurate to a few ms at best: it is a quick check, not a replacement for `chrony` or `ntpd`.
-- The exit code is 0 on success, 1 if the server did not answer and 2 for wrong options.
+- The exit code is 0 on success, 1 if the server did not answer and 2 for wrong options (also for a time zone that is unknown or not unique).
 
 ## Serve the time of this computer
 
@@ -51,15 +51,52 @@ This sets the time of a device that runs a [`TinyNTPServer`](NTP-Server#setting-
 - The device must be given as address, with `-p` if it doesn't use port 123.
 - The exit code is 0 if the time was set, 1 if the device did not answer (or does not allow it), 2 for wrong options and 3 if the device refused the request (wrong secret, or the time source cannot be set).
 
+## Time zones
+
+The command `tz` finds POSIX TZ strings, which you need for `setTimeZone()` (see [Time Zones](Time-Zones)).
+
+**The time zone of this computer**
+
+```
+$ tinyntp tz
+zone:        Europe/Zurich  (from /etc/localtime)
+TZ string:   CET-1CEST,M3.5.0,M10.5.0/3  (from the zoneinfo file)
+same rules:  Africa/Ceuta, Arctic/Longyearbyen, Europe/Amsterdam, Europe/Andorra, Europe/Belgrade, Europe/Berlin, ... (26 more)
+now:         2026-11-01 08:12:00 CET
+check:       same local time as this computer for the next 9 years (13140 times compared)
+```
+
+**The string of a time zone** by its IANA name, its city or a part of the name (the case does not matter):
+
+```
+$ tinyntp tz Europe/Zurich       # the same for: zurich, "new york", kolkata, ...
+zone:        Europe/Zurich
+TZ string:   CET-1CEST,M3.5.0,M10.5.0/3
+same rules:  Africa/Ceuta, Arctic/Longyearbyen, Europe/Amsterdam, ...
+now:         2026-11-01 08:12:00 CET
+```
+If more than one zone matches (`tinyntp tz argentina`) they are listed and the exit code is 1. `tinyntp tz -l` lists all 461 zones with their strings, `tinyntp tz -l kolkata` only those that contain the text. The list is the same as the [`TZ_*` defines](Time-Zones#tz-defines) of the library.
+
+**`-z`** accepts the same: `tinyntp -z zurich pool.ntp.org`, `tinyntp -z Asia/Kolkata`, a POSIX TZ string, or `-z local` for the time zone of this computer.
+
+**How the time zone of this computer is found.** There is no portable way in C++ to get the POSIX TZ string of the computer. The C++20 `<chrono>` library has time zones (`current_zone()`, `locate_zone()`), but it gives names and offsets and no POSIX strings, and it is not available in every standard library (the one of the GCC 13 that I tested did not provide it). The standard C library only knows the abbreviations and the offsets. So the tool combines these sources, in this order:
+
+1. The name of the zone: the `TZ` variable, the link `/etc/localtime` or the file `/etc/timezone`.
+2. The string: it is the last line of the zoneinfo file of that zone (the footer of the TZif format, [RFC 8536](https://www.rfc-editor.org/rfc/rfc8536)), which is where the system itself has it. This works on Linux and macOS, where the tool runs. If `TZ` already is a POSIX string, it is used.
+3. If there is no name and no file, the tool compares the local time of your computer with all zones of the library's table and takes the first that agrees. The name then stays unknown, because several zones have the same rules (they are listed as `same rules`).
+
+The result is always **checked**: the string is compared with the local time of your computer for the next 9 years (every 6 hours). A POSIX string contains only the current rules, so the past is not compared. If the table of the library has another string for the same zone than the zoneinfo file of your computer, a `note` tells you: the rules of the zone have changed, and the string that your computer uses is the one to take.
+
 ## Options
 
 | Option | Description |
 |---|---|
 | `-p <port>` | Port of the server (default: 123) |
 | `-t <ms>` | Time to wait for the response (default: 3000) |
-| `-z <tz>` | POSIX TZ string to show the local time |
+| `-z <tz>` | Show the local time: a POSIX TZ string, the name of a time zone (`Europe/Zurich`, `zurich`) or `local` (this computer) |
 | `-s <stratum>` | `serve`: the stratum that is reported (default: 3) |
 | `-k <secret>` | `set`: the shared secret of the device (or `TINYNTP_KEY`) |
+| `-l` | `tz`: list the time zones (that contain the text) |
 | `-v` | Show diagnostic messages |
 | `-h` | Show the help |
 
