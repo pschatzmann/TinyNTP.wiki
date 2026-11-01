@@ -64,7 +64,7 @@ ntp.begin();
 server.begin(ntp);
 // in loop(): server.process(); and ntp.update() from time to time
 ```
-- Do not call `setTimeOffsetSeconds()` or `setTimeZone()` on this client: `getTimeMs()` includes the offset.
+- Do not call `setTimeOffsetSeconds()` on this client: `getTimeMs()` includes the offset, so the server would serve the shifted time. `setTimeZone()` is fine: it does not change `getTimeMs()`.
 - Between two updates the client runs on `millis()` with a correction factor, so the time stays good between the updates. Update about once per hour.
 - Use only one kind of upstream server: don't mix servers that smear leap seconds (Google, Meta) with others.
 
@@ -87,7 +87,7 @@ void setup() {
 }
 ```
 - An unset system clock starts at 1970: as long as the time is before 2023-11-14 (or the time that you pass to the constructor), the time is reported as not known and the server does not answer.
-- It needs `gettimeofday()`: it is available on ESP32, ESP8266, RP2040, STM32 and on a computer, but not on AVR.
+- It needs `gettimeofday()`, which is available for example on the ESP32, the ESP8266 and on a computer, but not on AVR boards. `TinyNTP.h` includes `TinySystemTimeSource.h` only if `<sys/time.h>` exists; check the other boards that you use.
 
 ## GPS
 

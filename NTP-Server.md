@@ -26,7 +26,7 @@ The complete sketch is [ntp-wifi-server](https://github.com/pschatzmann/TinyNTP/
 
 `begin()` takes a `TinyTimeSource`: an object with a `getTimeMs()` method which returns the **UTC** time in milliseconds since 1970-01-01 and 0 as long as the time is not known. The library provides several, see [Server Time Sources](Server-Time-Sources):
 
-- `TinyNTPClient` is a time source. Don't set a time offset (`setTimeOffsetSeconds()`) or a time zone on this client: the server must report UTC.
+- `TinyNTPClient` is a time source. Don't set a time offset (`setTimeOffsetSeconds()`) on this client: it is part of `getTimeMs()`, but the server must report UTC. A time zone (`setTimeZone()`) is fine: it does not change `getTimeMs()`.
 - `TinySystemTimeSource` serves the system clock and `TinyClockTimeSource` is a clock that you set from an RTC or a GPS.
 - To use anything else, derive your own class from `TinyTimeSource` and implement `getTimeMs()`.
 
@@ -62,7 +62,7 @@ The time is set on the time source with `TinyTimeSource::setTimeMs()`. `TinyCloc
 **How it works**, so that you can judge the security:
 - The request is a private message (NTP mode 7, never sent by NTP clients) on the NTP port, so you don't need another port.
 - The tool asks the device for a *nonce*, then sends the time with a **HMAC-SHA256** (secret, nonce and time). The secret is never sent over the network.
-- A nonce is valid for 10 seconds and can be used once. A recorded request is therefore useless: it cannot be replayed, and the time cannot be changed without the secret.
+- A nonce is valid for 10 seconds and can be used once, and only the last nonce that the server has issued is valid. A recorded request is therefore useless: it cannot be replayed, and the time cannot be changed without the secret. A request with a wrong signature does not use up the nonce, so nobody can block a valid request by sending bad ones.
 - The tool measures the round trip time and adds half of it to the time, so the time is set to within a few ms on a LAN.
 - Times before 2020 are refused.
 
@@ -76,5 +76,5 @@ The `TinyNTPClient` uses the port of the NTP server (123) as local port and keep
 
 - The reply contains the current time as reference time and a reference ID of 0, because the server doesn't know when its source was synchronized.
 - There is no rate limit and no access control: don't make the server reachable from the internet.
-- The server is an SNTP server: it supports the client mode (version 1 to 4) and does not keep any state.
+- The server is an SNTP server: it supports the client mode (version 1 to 4) and does not keep any state for the clients (only the last nonce for setting the time).
 - The UDP class needs the methods from the [UDP Stacks](UDP-Stacks) page and additionally `remoteIP()`, `remotePort()` and `beginPacket(IPAddress, port)`, which any Arduino `UDP` class has.

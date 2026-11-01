@@ -1,8 +1,8 @@
 `TinyNTPClient` is a template: you select the network stack by passing the UDP class of that stack as template argument:
 
 ```cpp
-TinyNTPClient<WiFiUDP> ntp("82.197.188.130");      // WiFi
-TinyNTPClient<EthernetUDP> ntp("82.197.188.130");  // Ethernet
+TinyNTPClient<WiFiUDP> ntp(NTP_IP_GOOGLE_1);      // WiFi
+TinyNTPClient<EthernetUDP> ntp(NTP_IP_GOOGLE_1);  // Ethernet
 ```
 The constructor takes the NTP server (IP address or host name), the port (default 123) and the timeout in ms. The library has no dependency on a specific network library: include the header of your stack before `TinyNTP.h` and make sure that the network is connected before you call `ntp.begin()`.
 
@@ -48,7 +48,7 @@ Any class with these methods works, so the list below is only a guide to the usu
 | MKR NB 1500 | `<MKRNB.h>` | `NBUDP` |
 | Desktop with [arduino-emulator](https://github.com/pschatzmann/arduino-emulator) | `"WiFi.h"`, `"WiFiUdp.h"` | `WiFiUDP` |
 
-Only the ESP32 `WiFiUDP` and the desktop emulator are used in the examples of this repository. The other classes are the usual UDP classes of these libraries, but check the name in the version of your library.
+The library is tested on the desktop with `WiFiUDP` and `EthernetUDP` of the Arduino emulator and with a class on top of POSIX sockets (see [Tests](Tests)), and the examples use the `WiFiUDP` of the ESP32. The other classes are the usual UDP classes of these libraries; they were not tested here, so check the name in the version of your library.
 
 ## Examples
 
@@ -59,7 +59,7 @@ Only the ESP32 `WiFiUDP` and the desktop emulator are used in the examples of th
 #include <WiFiUdp.h>
 #include "TinyNTP.h"
 
-TinyNTPClient<WiFiUDP> ntp("82.197.188.130", 123, 1000);
+TinyNTPClient<WiFiUDP> ntp(NTP_IP_GOOGLE_1, 123, 1000);
 
 void setup() {
   Serial.begin(115200);
@@ -76,7 +76,7 @@ void setup() {
 #include <Ethernet.h>
 #include "TinyNTP.h"
 
-TinyNTPClient<EthernetUDP> ntp("82.197.188.130", 123, 1000);
+TinyNTPClient<EthernetUDP> ntp(NTP_IP_GOOGLE_1, 123, 1000);
 byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};
 
 void setup() {
@@ -102,8 +102,9 @@ class MyUDP {
   int read(uint8_t* buffer, size_t len);
   void stop();
 };
-TinyNTPClient<MyUDP> ntp("pool.ntp.org");
+TinyNTPClient<MyUDP> ntp(NTP_HOST_POOL);
 ```
+On a platform without an Arduino core the client also expects a global function `unsigned long millis()` and a global object `Serial` with a method `print(const char*)` (the client prints diagnostic messages). The [command line tool](Command-Line-Tool) is an example: it has both, and a UDP class on top of POSIX sockets.
 
 ## Notes
 
