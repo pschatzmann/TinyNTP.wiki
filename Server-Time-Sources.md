@@ -2,24 +2,36 @@ The [NTP Server](NTP-Server) does not have a clock of its own: it serves the tim
 
 ## The interface
 
-A time source is any object with this method:
+A time source is an object of a class that is derived from the abstract class `TinyTimeSource` (`TinyTimeSource.h`):
 
 ```cpp
-uint64_t getTimeMs();  // UTC in milliseconds since 1970-01-01, 0 if not known
+class TinyTimeSource {
+ public:
+  virtual uint64_t getTimeMs() = 0;  // UTC in milliseconds since 1970-01-01, 0 if not known
+};
 ```
 - The time must be **UTC**: no time zone and no time offset.
 - Return **0** as long as the time is not known (not synchronized, no GPS fix, ...). The server doesn't answer requests while the time is 0, so the clients don't get a wrong time.
 - The server calls it twice per request (when the request arrives and just before the reply is sent), so it should be fast and must not block.
 
 ```cpp
-MyTimeSource source;
-server.begin(source);
+server.begin(source);  // source is a TinyTimeSource
 ```
 
-The library provides two ready made time sources, besides the `TinyNTPClient` itself:
+To use your own source, derive from the class:
+
+```cpp
+class MyTimeSource : public TinyTimeSource {
+ public:
+  uint64_t getTimeMs() override { return myClock.unixMs(); }
+};
+```
+
+The library provides these time sources:
 
 | Class | Include | Description |
 |---|---|---|
+| `TinyNTPClient` | `TinyNTPClient.h` | The time from an NTP server in the internet |
 | `TinySystemTimeSource` | `TinySystemTimeSource.h` | The system clock (`gettimeofday()`) |
 | `TinyClockTimeSource` | `TinyClockTimeSource.h` | A software clock that you set with `setTime()` and that keeps running with `millis()`: the building block for RTC, GPS and similar |
 
@@ -149,13 +161,21 @@ Call `syncClock()` at the start and every few minutes, then `server.begin(clockS
 A time source can use several sources with a fallback, e.g. the NTP client first and the RTC if the network is down:
 
 ```cpp
-class FallbackTimeSource {
+class FallbackTimeSource : public TinyTimeSource {
  public:
-  uint64_t getTimeMs() {
-    uint64_t t = ntp.getTimeMs();  // 0 until the first update
-    return t != 0 ? t : clockSource.getTimeMs();
+  FallbackTimeSource(TinyTimeSource& first, TinyTimeSource& second)
+      : _first(first), _second(second) {}
+  uint64_t getTimeMs() override {
+    uint64_t t = _first.getTimeMs();  // 0 if not known
+    return t != 0 ? t : _second.getTimeMs();
   }
+ protected:
+  TinyTimeSource& _first;
+  TinyTimeSource& _second;
 };
+
+FallbackTimeSource source(ntp, clockSource);  // NTP first, then the RTC
+server.begin(source);
 ```
 Keep in mind that the stratum of the server is a single value. If the source can change, set the stratum to the worst one.
 
