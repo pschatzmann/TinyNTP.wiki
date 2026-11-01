@@ -8,3 +8,4 @@ All classes are in the namespace `tiny_ntp`. In Arduino sketches (`ARDUINO` is d
 - [Server Time Sources](Server-Time-Sources): the possible time sources for the NTP server (NTP, system time, GPS, RTC)
 - [Public NTP Servers](Public-NTP-Servers): defines for well known NTP servers
 - [Command Line Tool](Command-Line-Tool): tinyntp for the desktop
+- [Tests](Tests): the automatic tests for the desktop
