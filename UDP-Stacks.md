@@ -48,7 +48,7 @@ Any class with these methods works, so the list below is only a guide to the usu
 | MKR NB 1500 | `<MKRNB.h>` | `NBUDP` |
 | Desktop with [arduino-emulator](https://github.com/pschatzmann/arduino-emulator) | `"WiFi.h"`, `"WiFiUdp.h"` | `WiFiUDP` |
 
-The library is tested on the desktop with `WiFiUDP` and `EthernetUDP` of the Arduino emulator and with a class on top of POSIX sockets (see [Tests](Tests)), and the examples use the `WiFiUDP` of the ESP32. The other classes are the usual UDP classes of these libraries; they were not tested here, so check the name in the version of your library.
+The library is tested on the desktop with `WiFiUDP` and `EthernetUDP` of the Arduino emulator (see [Tests](Tests)), and the examples use the `WiFiUDP` of the ESP32. The other classes are the usual UDP classes of these libraries; they were not tested here, so check the name in the version of your library.
 
 ## Examples
 
@@ -104,7 +104,7 @@ class MyUDP {
 };
 TinyNTPClient<MyUDP> ntp(NTP_HOST_POOL);
 ```
-On a platform without an Arduino core the client also expects a global function `unsigned long millis()` and a global object `Serial` with a method `print(const char*)` (the client prints diagnostic messages). The [command line tool](Command-Line-Tool) is an example: it has both, and a UDP class on top of POSIX sockets.
+On a platform without an Arduino core the client also expects a global function `unsigned long millis()` and a global object `Serial` with a method `print(const char*)` (the client prints diagnostic messages). On the desktop the Arduino emulator provides all of this: the [command line tool](Command-Line-Tool) is an example.
 
 ## Notes
 

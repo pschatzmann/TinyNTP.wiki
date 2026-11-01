@@ -1,4 +1,4 @@
-`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server, can serve the time of your computer and can set the time of a device, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the UDP API is implemented with POSIX sockets, so it needs no Arduino emulator. IPv4 only.
+`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server, can serve the time of your computer and can set the time of a device, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the Arduino API (`EthernetUDP`, `millis()`, `Serial`) comes from the [Arduino emulator](https://github.com/pschatzmann/arduino-emulator). IPv4 only.
 
 ## Build
 
@@ -9,6 +9,7 @@ cmake -S tools/tinyntp -B build-tinyntp
 cmake --build build-tinyntp
 ./build-tinyntp/tinyntp -h
 ```
+CMake downloads the Arduino emulator from GitHub for this, so you need a network connection the first time. If you build the whole project (`cmake -S . -B build && cmake --build build`), the emulator is downloaded once for the tool, the examples and the tests, and the tool is `build/tools/tinyntp/tinyntp`.
 The source is [tools/tinyntp/tinyntp.cpp](https://github.com/pschatzmann/TinyNTP/blob/main/tools/tinyntp/tinyntp.cpp).
 
 ## Show the time of an NTP server
@@ -64,12 +65,16 @@ This sets the time of a device that runs a [`TinyNTPServer`](NTP-Server#setting-
 
 ## How it uses the library
 
-The messages of `set` are the `TinyTimeSetMessage` class of the library, which the device uses as well. The tool shows what a UDP class for a new platform has to provide: a small `PosixUDP` class with the methods from the [UDP Stacks](UDP-Stacks) page, and a `millis()` function and a `Serial` object, which the client expects. The rest is a few lines:
+The messages of `set` are the `TinyTimeSetMessage` class of the library, which the device uses as well. The rest of the tool is a small program on top of the Arduino emulator, which provides `EthernetUDP`, `millis()` and `Serial` on the desktop:
 
 ```cpp
-TinyNTPClient<PosixUDP> ntp(server, port, timeoutMs);
+TinyNTPClient<EthernetUDP> ntp(server, port, timeoutMs);
 ntp.setLocalPort(49152 + getpid() % 16000);  // port 123 is used by the system
 ntp.setTimeZone(tz);
 ntp.begin();
 std::tm local = ntp.getLocalTm();
 ```
+Three details of the emulator that a program for the desktop has to know:
+- `Serial` writes to `std::cout`. The diagnostic messages of the library and the emulator would end up in the output of the tool, so the tool discards what is written to `std::cout` unless you use `-v`.
+- `parsePacket()` does not wait. `serve` sleeps for 1 ms when there is nothing to do, so that it does not use all of the CPU.
+- The Arduino API declares `main()` without arguments, so `main()` of the tool is in its own file (`main.cpp`), which does not include the Arduino headers.

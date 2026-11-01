@@ -1,11 +1,11 @@
-The library has automatic tests that run on the desktop (Linux, macOS) with CMake and CTest. They need a C++17 compiler, CMake and (for the tool test) Python 3. There are no other dependencies.
+The library has automatic tests that run on the desktop (Linux, macOS) with CMake and CTest. Most of them need nothing but a C++17 compiler and CMake. The tests that use the [Arduino emulator](https://github.com/pschatzmann/arduino-emulator) (the real UDP classes, the command line tool, the examples) download it from GitHub, and the tool test needs Python 3.
 
 ```bash
 cmake -S tests -B build-tests
 cmake --build build-tests
 ctest --test-dir build-tests --output-on-failure
 ```
-The tests take about 40 seconds: most of that time the tool test waits for the 10 second lifetime of a nonce. Without it (`ctest -E test_tool`) they run in about one second. To also run the tests with the real Arduino API of the [Arduino emulator](https://github.com/pschatzmann/arduino-emulator) (it is downloaded from GitHub), add `-DTINYNTP_EMULATOR_TESTS=ON`.
+The tests take about 40 seconds: most of that time the tool test waits for the 10 second lifetime of a nonce. Without it (`ctest -E test_tool`) they run in about one second. To run only the tests that need nothing but a compiler (without the download), add `-DTINYNTP_EMULATOR_TESTS=OFF`. You can also build the tests with the rest of the project: `cmake -S . -B build -DTINYNTP_BUILD_TESTS=ON`.
 
 ## What is tested
 
@@ -19,10 +19,9 @@ The tests take about 40 seconds: most of that time the tool test waits for the 1
 | `test_server` | `TinyNTPServer`: every field of the reply, the answer address, versions 1 to 4, requests that must be ignored, a time that is not known, several requests |
 | `test_timesetting` | Setting the time over the network: valid requests, wrong secret, tampering with every byte, replays, the nonce lifetime of 10 s (also at the overflow of `millis()`), times before 2020, sources that cannot be set, junk packets |
 | `test_timesetmessage` | The message format and its signature |
-| `test_loopback` | Client and server over real sockets on the loopback interface |
 | `test_namespace_*` | The namespace: `TinyNTP.h` uses it, also without `ARDUINO`; with `NO_TINY_NTP_NAMESPACE` it does not, your own classes with the same names do not collide, and the plain names do not compile |
-| `test_tool` | The command line tool together with a device, and the protocol for setting the time implemented a second time in python (replay, tampering, expiry) |
-| `test_emulator` | (optional) The library with the real Arduino API of the emulator: `WiFiUDP`, `EthernetUDP`, `IPAddress`. This option also compiles the examples for the desktop |
+| `test_tool` | The command line tool together with a device (both built with the emulator), and the protocol for setting the time implemented a second time in python (replay, tampering, expiry) |
+| `test_emulator` | The library with the real Arduino API of the emulator, over real sockets: `WiFiUDP`, `EthernetUDP`, `IPAddress`, host names, a server without time, setting the time. The examples are compiled for the desktop as well |
 
 The tests of the client, the server and the time setting use a simulated environment (`tests/mock.h`): a `millis()` that the test controls and a UDP class that works on packets in memory. They are fast and deterministic, and they can look at every byte and test timeouts and the overflow of `millis()` without waiting.
 
