@@ -1,4 +1,4 @@
-`TinyNTPServers.h` (included by `TinyNTPClient.h`) defines the host names and IP addresses of well known public NTP servers, so you don't need to look them up:
+`TinyNTPServers.h` (included by `TinyNTP.h`) defines the host names and IP addresses of well known public NTP servers, so you don't need to look them up:
 
 ```cpp
 TinyNTPClient<WiFiUDP> ntp(NTP_IP_GOOGLE_1);        // IP address: no DNS needed

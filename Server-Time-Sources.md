@@ -2,7 +2,7 @@ The [NTP Server](NTP-Server) does not have a clock of its own: it serves the tim
 
 ## The interface
 
-A time source is an object of a class that is derived from the abstract class `TinyTimeSource` (`TinyTimeSource.h`):
+A time source is an object of a class that is derived from the abstract class `TinyTimeSource` (`TinyNTP/TinyTimeSource.h`, included by `TinyNTP.h`):
 
 ```cpp
 class TinyTimeSource {
@@ -29,13 +29,13 @@ class MyTimeSource : public TinyTimeSource {
 };
 ```
 
-The library provides these time sources:
+Include `TinyNTP.h` to get all of them. The library provides these time sources:
 
-| Class | Include | Description |
+| Class | Header | Description |
 |---|---|---|
-| `TinyNTPClient` | `TinyNTPClient.h` | The time from an NTP server in the internet |
-| `TinySystemTimeSource` | `TinySystemTimeSource.h` | The system clock (`gettimeofday()`) |
-| `TinyClockTimeSource` | `TinyClockTimeSource.h` | A software clock that you set with `setTime()` and that keeps running with `millis()`: the building block for RTC, GPS and similar |
+| `TinyNTPClient` | `TinyNTP/TinyNTPClient.h` | The time from an NTP server in the internet |
+| `TinySystemTimeSource` | `TinyNTP/TinySystemTimeSource.h` | The system clock (`gettimeofday()`) |
+| `TinyClockTimeSource` | `TinyNTP/TinyClockTimeSource.h` | A software clock that you set with `setTime()` and that keeps running with `millis()`: the building block for RTC, GPS and similar |
 
 ## Overview
 
@@ -75,8 +75,7 @@ Complete sketch: [ntp-wifi-server](https://github.com/pschatzmann/TinyNTP/blob/m
 The ESP32 and ESP8266 cores have their own SNTP client that sets the system clock. `TinySystemTimeSource` serves this clock, so you don't need a `TinyNTPClient`:
 
 ```cpp
-#include "TinyNTPServer.h"
-#include "TinySystemTimeSource.h"
+#include "TinyNTP.h"
 
 TinyNTPServer<WiFiUDP> server;
 TinySystemTimeSource source;
@@ -102,7 +101,7 @@ A sketch with the [TinyGPSPlus](https://github.com/mikalhart/TinyGPSPlus) and [T
 ```cpp
 #include <TinyGPS++.h>
 #include <TimeLib.h>
-#include "TinyClockTimeSource.h"
+#include "TinyNTP.h"
 
 TinyGPSPlus gps;
 TinyClockTimeSource clockSource;
@@ -138,7 +137,7 @@ A battery buffered RTC chip keeps the time while the device is off. Use a `TinyC
 
 ```cpp
 #include <RTClib.h>
-#include "TinyClockTimeSource.h"
+#include "TinyNTP.h"
 
 RTC_DS3231 rtc;                   // the RTC must be set to UTC
 TinyClockTimeSource clockSource;

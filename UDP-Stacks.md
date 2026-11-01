@@ -57,7 +57,7 @@ Only the ESP32 `WiFiUDP` and the desktop emulator are used in the examples of th
 ```cpp
 #include <WiFi.h>
 #include <WiFiUdp.h>
-#include "TinyNTPClient.h"
+#include "TinyNTP.h"
 
 TinyNTPClient<WiFiUDP> ntp("82.197.188.130", 123, 1000);
 
@@ -74,7 +74,7 @@ void setup() {
 ```cpp
 #include <SPI.h>
 #include <Ethernet.h>
-#include "TinyNTPClient.h"
+#include "TinyNTP.h"
 
 TinyNTPClient<EthernetUDP> ntp("82.197.188.130", 123, 1000);
 byte mac[] = {0xDE, 0xAD, 0xBE, 0xEF, 0xFE, 0xED};

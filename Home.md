@@ -1,6 +1,6 @@
 Welcome to the TinyNTP wiki! TinyNTP is an NTP client and server for Arduino.
 
-All classes are in the namespace `tiny_ntp`. In Arduino sketches (`ARDUINO` is defined) `using namespace tiny_ntp;` is applied automatically, so the pages use the plain class names. On other platforms write `tiny_ntp::TinyNTPClient<...>` or add `using namespace tiny_ntp;` yourself. The `NTP_*` and `TZ_*` defines are macros: they have no namespace.
+Include `TinyNTP.h`: it provides everything. All classes are in the namespace `tiny_ntp`. `TinyNTP.h` applies `using namespace tiny_ntp;` automatically in Arduino sketches (`ARDUINO` is defined), so the pages use the plain class names. On other platforms write `tiny_ntp::TinyNTPClient<...>` or add `using namespace tiny_ntp;` yourself. The individual headers are in `src/TinyNTP/` and do not use the namespace. The `NTP_*` and `TZ_*` defines are macros: they have no namespace.
 
 - [Time Zones](Time-Zones)
 - [UDP Stacks](UDP-Stacks)
