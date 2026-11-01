@@ -7,5 +7,6 @@ Include `TinyNTP.h`: it provides everything. All classes are in the namespace `t
 - [NTP Server](NTP-Server): serve the time to your network with TinyNTPServer
 - [Server Time Sources](Server-Time-Sources): the possible time sources for the NTP server (NTP, system time, GPS, RTC)
 - [Public NTP Servers](Public-NTP-Servers): the `NTP_IP_*` and `NTP_HOST_*` defines for well known NTP servers
+- [Examples](Examples): the example sketches, also for the desktop
 - [Command Line Tool](Command-Line-Tool): `tinyntp` for the desktop: query a server, serve the time of your computer, set the time of a device
 - [Tests](Tests): the automatic tests for the desktop
