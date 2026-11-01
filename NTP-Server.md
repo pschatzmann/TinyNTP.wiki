@@ -28,7 +28,7 @@ The complete sketch is [ntp-wifi-server](https://github.com/pschatzmann/TinyNTPC
 `begin()` accepts any object that has a `uint64_t getTimeMs()` method which returns the **UTC** time in milliseconds since 1970-01-01 and 0 as long as the time is not known:
 
 - A `TinyNTPClient` is such an object. Don't set a time offset (`setTimeOffsetSeconds()`) or a time zone on this client: the server must report UTC.
-- Any other class works as well, e.g. a wrapper around a GPS receiver or an RTC.
+- Any other class works as well, e.g. a wrapper around a GPS receiver or an RTC: see [Server Time Sources](Server-Time-Sources).
 
 While the time source returns 0, the requests are ignored and the clients run into their timeout.
 
