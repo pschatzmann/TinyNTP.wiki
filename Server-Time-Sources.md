@@ -8,11 +8,13 @@ A time source is an object of a class that is derived from the abstract class `T
 class TinyTimeSource {
  public:
   virtual uint64_t getTimeMs() = 0;  // UTC in milliseconds since 1970-01-01, 0 if not known
+  virtual bool setTimeMs(uint64_t unixMs) { return false; }  // optional: set the time
 };
 ```
 - The time must be **UTC**: no time zone and no time offset.
 - Return **0** as long as the time is not known (not synchronized, no GPS fix, ...). The server doesn't answer requests while the time is 0, so the clients don't get a wrong time.
-- The server calls it twice per request (when the request arrives and just before the reply is sent), so it should be fast and must not block.
+- `setTimeMs()` is optional. The server calls it when the time is [set over the network](NTP-Server#setting-the-time-over-the-network); the default says "not supported".
+- The server calls `getTimeMs()` twice per request (when the request arrives and just before the reply is sent), so it should be fast and must not block.
 
 ```cpp
 server.begin(source);  // source is a TinyTimeSource
@@ -149,7 +151,22 @@ void syncClock() {
   clockSource.setTime(rtc.now().unixtime(), 0);  // start of the second
 }
 ```
-Call `syncClock()` at the start and every few minutes, then `server.begin(clockSource)`. The complete sketch is [ntp-wifi-server-rtc](https://github.com/pschatzmann/TinyNTP/blob/main/examples/ntp-wifi-server-rtc/ntp-wifi-server-rtc.ino) (not tested on hardware).
+Call `syncClock()` at the start and every few minutes, then `server.begin(clockSource)`.
+
+To set the time of such a device from your computer (`tinyntp set`), write the RTC when the time is set. The `setTimeMs()` method of the source is called for this, see [NTP Server](NTP-Server#setting-the-time-over-the-network):
+
+```cpp
+class RtcClockSource : public TinyClockTimeSource {
+ public:
+  bool setTimeMs(uint64_t unixMs) override {
+    rtc.adjust(DateTime(static_cast<uint32_t>(unixMs / 1000)));
+    return TinyClockTimeSource::setTimeMs(unixMs);
+  }
+};
+RtcClockSource clockSource;
+// ...
+server.enableTimeSetting("a-long-random-secret");
+``` The complete sketch is [ntp-wifi-server-rtc](https://github.com/pschatzmann/TinyNTP/blob/main/examples/ntp-wifi-server-rtc/ntp-wifi-server-rtc.ino) (not tested on hardware).
 
 - Without the wait for the second change, the time is only good to about **one second**: the RTC returns the whole second, but not how far we are in the second.
 - `millis()` is not as exact as the RTC, and the correction factor of the `TinyNTPClient` does not apply here: sync regularly.

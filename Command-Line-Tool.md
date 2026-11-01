@@ -1,4 +1,4 @@
-`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server and can serve the time of your computer, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the UDP API is implemented with POSIX sockets, so it needs no Arduino emulator. IPv4 only.
+`tinyntp` is a command line tool for the desktop (Linux, macOS) that is built on the library. It shows the time of an NTP server, can serve the time of your computer and can set the time of a device, e.g. to test a device with a `TinyNTPClient` or to check a device that runs a `TinyNTPServer`. It is also a complete example of the library on a computer: the UDP API is implemented with POSIX sockets, so it needs no Arduino emulator. IPv4 only.
 
 ## Build
 
@@ -36,6 +36,20 @@ serving the time of this computer on UDP port 12345 (stratum 2), stop with ctrl-
 - Stop it with ctrl-c: the number of served requests is printed.
 - There is no rate limit and no access control: use it in a trusted network only.
 
+## Set the time of a device
+
+```
+$ tinyntp set 192.168.1.50 -k a-long-random-secret
+device:        192.168.1.50:123
+time set:      2026-11-01 05:54:13.495 UTC
+round trip:    0.8 ms (half of it is added to the time)
+clock offset:  -0.002 s (device - this computer)
+```
+This sets the time of a device that runs a [`TinyNTPServer`](NTP-Server#setting-the-time-over-the-network) with `enableTimeSetting()`, e.g. a device with an RTC or a GPS. It sends the clock of your computer (corrected by half of the round trip time), so your computer must have the right time.
+- The secret is given with `-k` or with the environment variable `TINYNTP_KEY` (the better choice: command line arguments are visible to other users with `ps`).
+- The device must be given as address, with `-p` if it doesn't use port 123.
+- The exit code is 0 if the time was set, 1 if the device did not answer (or does not allow it), 2 for wrong options and 3 if the device refused the request (wrong secret, or the time source cannot be set).
+
 ## Options
 
 | Option | Description |
@@ -44,12 +58,13 @@ serving the time of this computer on UDP port 12345 (stratum 2), stop with ctrl-
 | `-t <ms>` | Time to wait for the response (default: 3000) |
 | `-z <tz>` | POSIX TZ string to show the local time |
 | `-s <stratum>` | `serve`: the stratum that is reported (default: 3) |
+| `-k <secret>` | `set`: the shared secret of the device (or `TINYNTP_KEY`) |
 | `-v` | Show diagnostic messages |
 | `-h` | Show the help |
 
 ## How it uses the library
 
-The tool shows what a UDP class for a new platform has to provide: a small `PosixUDP` class with the methods from the [UDP Stacks](UDP-Stacks) page, and a `millis()` function and a `Serial` object, which the client expects. The rest is a few lines:
+The messages of `set` are the `TinyTimeSetMessage` class of the library, which the device uses as well. The tool shows what a UDP class for a new platform has to provide: a small `PosixUDP` class with the methods from the [UDP Stacks](UDP-Stacks) page, and a `millis()` function and a `Serial` object, which the client expects. The rest is a few lines:
 
 ```cpp
 TinyNTPClient<PosixUDP> ntp(server, port, timeoutMs);

@@ -40,9 +40,34 @@ While the time source returns 0, the requests are ignored and the clients run in
 | `begin(source, port = 123)` | Start listening. Returns false if the socket can't be opened |
 | `process()` | Answer a pending request. Doesn't block: call it regularly in `loop()`. Returns true if a request was answered |
 | `setStratum(n)` | Stratum that is reported to the clients (default 3). Use 1 for a reference clock (e.g. GPS), otherwise the stratum of your upstream server plus one |
+| `enableTimeSetting(secret)` | Allow to [set the time over the network](#setting-the-time-over-the-network) (off by default) |
+| `disableTimeSetting()` | Do not allow it (default) |
 | `getRequestCount()` | Number of requests that were answered |
+| `getTimeSetCount()` | Number of times the time was set over the network |
 | `getUDP()` | Access to the UDP object |
 | `end()` | Stop listening |
+
+## Setting the time over the network
+
+NTP has no way to set the time of a server, so a device with only a `TinyClockTimeSource` (RTC, GPS) could not be given the time from outside. For this the server supports an optional **set time request**, which you send with the [command line tool](Command-Line-Tool):
+
+```cpp
+server.begin(clockSource);
+server.enableTimeSetting("a-long-random-secret");
+```
+```bash
+tinyntp set 192.168.1.50 -k a-long-random-secret
+```
+The time is set on the time source with `TinyTimeSource::setTimeMs()`. `TinyClockTimeSource` supports this. For a source that is backed by an RTC, derive from it and write the RTC as well (see [Server Time Sources](Server-Time-Sources#rtc-ds3231-ds1307-pcf8523-)). A source that does not override `setTimeMs()` (e.g. `TinyNTPClient`) answers "not supported".
+
+**How it works**, so that you can judge the security:
+- The request is a private message (NTP mode 7, never sent by NTP clients) on the NTP port, so you don't need another port.
+- The tool asks the device for a *nonce*, then sends the time with a **HMAC-SHA256** (secret, nonce and time). The secret is never sent over the network.
+- A nonce is valid for 10 seconds and can be used once. A recorded request is therefore useless: it cannot be replayed, and the time cannot be changed without the secret.
+- The tool measures the round trip time and adds half of it to the time, so the time is set to within a few ms on a LAN.
+- Times before 2020 are refused.
+
+**What it does not protect**: the messages are not encrypted, so someone in your network can see the time that you set (it's not secret), and anybody who knows the secret can change the time that the server serves. Use a long random secret, keep it out of your public code, and use this in a trusted network only. Without `enableTimeSetting()`, the server ignores all set requests.
 
 ## Port 123 and the client
 
