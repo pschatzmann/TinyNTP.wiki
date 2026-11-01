@@ -4,7 +4,7 @@
 TinyNTPClient<WiFiUDP> ntp("82.197.188.130");      // WiFi
 TinyNTPClient<EthernetUDP> ntp("82.197.188.130");  // Ethernet
 ```
-The constructor takes the NTP server (IP address or host name), the port (default 123) and the timeout in ms. The library has no dependency on a specific network library: include the header of your stack before `TinyNTPClient.h` and make sure that the network is connected before you call `ntp.begin()`.
+The constructor takes the NTP server (IP address or host name), the port (default 123) and the timeout in ms. The library has no dependency on a specific network library: include the header of your stack before `TinyNTP.h` and make sure that the network is connected before you call `ntp.begin()`.
 
 ## What a UDP class needs to provide
 
