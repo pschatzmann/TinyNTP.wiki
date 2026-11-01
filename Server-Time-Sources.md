@@ -16,6 +16,13 @@ MyTimeSource source;
 server.begin(source);
 ```
 
+The library provides two ready made time sources, besides the `TinyNTPClient` itself:
+
+| Class | Include | Description |
+|---|---|---|
+| `TinySystemTimeSource` | `TinySystemTimeSource.h` | The system clock (`gettimeofday()`) |
+| `TinyClockTimeSource` | `TinyClockTimeSource.h` | A software clock that you set with `setTime()` and that keeps running with `millis()`: the building block for RTC, GPS and similar |
+
 ## Overview
 
 | Time source | Accuracy (typical) | Needs | Stratum |
@@ -51,19 +58,14 @@ Complete sketch: [ntp-wifi-server](https://github.com/pschatzmann/TinyNTPClient/
 
 ## System time (ESP32, ESP8266)
 
-The ESP32 and ESP8266 cores have their own SNTP client that sets the system clock. You can serve this clock without `TinyNTPClient`:
+The ESP32 and ESP8266 cores have their own SNTP client that sets the system clock. `TinySystemTimeSource` serves this clock, so you don't need a `TinyNTPClient`:
 
 ```cpp
-class SystemTimeSource {
- public:
-  uint64_t getTimeMs() {
-    timeval tv;
-    gettimeofday(&tv, nullptr);
-    if (tv.tv_sec < 1700000000) return 0;  // clock not set yet
-    return tv.tv_sec * 1000ULL + tv.tv_usec / 1000;
-  }
-};
-SystemTimeSource source;
+#include "TinyNTPServer.h"
+#include "TinySystemTimeSource.h"
+
+TinyNTPServer<WiFiUDP> server;
+TinySystemTimeSource source;
 
 void setup() {
   // ... connect to the network ...
@@ -71,7 +73,8 @@ void setup() {
   server.begin(source);
 }
 ```
-This also works for any system that has a `gettimeofday()` clock set by other means (e.g. a Linux computer with the emulator). The check for a year 2023 or later detects an unset clock (which starts at 1970).
+- An unset system clock starts at 1970: as long as the time is before 2023-11-14 (or the time that you pass to the constructor), the time is reported as not known and the server does not answer.
+- It needs `gettimeofday()`: it is available on ESP32, ESP8266, RP2040, STM32 and on a computer, but not on AVR.
 
 ## GPS
 
@@ -80,62 +83,64 @@ A GPS receiver is the only source that is independent of the internet. The accur
 - **With a PPS (pulse per second) output**: the pulse marks the start of the second within about a microsecond. Read the date and time from the serial NMEA data for the second and use the pulse interrupt to set the millisecond to 0. This can give the stratum 1 and a time that is good to well below a millisecond (the limit is then the network and `process()` timing).
 - **Without PPS**: the serial data arrives some 10 to several 100 ms after the second, and the delay varies with the receiver and the baud rate. Compensate with the age of the data. Use stratum 2 to be on the safe side.
 
-A sketch of such a source with the [TinyGPSPlus](https://github.com/mikalhart/TinyGPSPlus) and [Time](https://github.com/PaulStoffregen/Time) libraries (without PPS; not tested on hardware):
+A sketch with the [TinyGPSPlus](https://github.com/mikalhart/TinyGPSPlus) and [Time](https://github.com/PaulStoffregen/Time) libraries that sets a `TinyClockTimeSource` (without PPS; not tested on hardware):
 
 ```cpp
 #include <TinyGPS++.h>
 #include <TimeLib.h>
+#include "TinyClockTimeSource.h"
 
 TinyGPSPlus gps;
-
-class GpsTimeSource {
- public:
-  uint64_t getTimeMs() {
-    if (!gps.time.isValid() || !gps.date.isValid()) return 0;  // no fix
-    tmElements_t tm;
-    tm.Year = gps.date.year() - 1970;
-    tm.Month = gps.date.month();
-    tm.Day = gps.date.day();
-    tm.Hour = gps.time.hour();
-    tm.Minute = gps.time.minute();
-    tm.Second = gps.time.second();
-    uint64_t ms = makeTime(tm) * 1000ULL + gps.time.centisecond() * 10;
-    return ms + gps.time.age();  // time since the data was received
-  }
-};
+TinyClockTimeSource clockSource;
+uint32_t lastFix = 0;
 
 void loop() {
-  while (Serial1.available()) gps.encode(Serial1.read());  // feed the parser
+  while (Serial1.available()) {
+    if (gps.encode(Serial1.read()) && gps.time.isUpdated() &&
+        gps.time.isValid() && gps.date.isValid()) {
+      tmElements_t tm;
+      tm.Year = gps.date.year() - 1970;
+      tm.Month = gps.date.month();
+      tm.Day = gps.date.day();
+      tm.Hour = gps.time.hour();
+      tm.Minute = gps.time.minute();
+      tm.Second = gps.time.second();
+      // add the time since the data was received
+      clockSource.setTimeMs(makeTime(tm) * 1000ULL +
+                            gps.time.centisecond() * 10 + gps.time.age());
+      lastFix = millis();
+    }
+  }
+  // no fix any more: do not serve a time that slowly drifts away
+  if (millis() - lastFix > 60000) clockSource.clear();
   server.process();
 }
 ```
-Feed the parser often: the `age()` is only as good as the time between the data and the call of `gps.encode()`. If the fix is lost, the time source should return 0 again after a while (check `gps.time.age()`), otherwise the server serves a time that slowly drifts.
+Feed the parser often: the `age()` is only as good as the time between the data and the call of `gps.encode()`. Start the server with `server.begin(clockSource)` and `server.setStratum(2)`.
 
 ## RTC (DS3231, DS1307, PCF8523, ...)
 
-A battery buffered RTC chip keeps the time while the device is off. The chips have only a resolution of one second, so the time source adds the milliseconds from `millis()`:
+A battery buffered RTC chip keeps the time while the device is off. Use a `TinyClockTimeSource` and set it from the RTC. The chips have a resolution of one second, so read the RTC until the second changes: then you know that you are at the start of a second.
 
 ```cpp
 #include <RTClib.h>
-RTC_DS3231 rtc;
+#include "TinyClockTimeSource.h"
 
-class RtcTimeSource {
- public:
-  // read the RTC: call it at start and from time to time
-  void sync() {
-    _sec = rtc.now().unixtime();
-    _ms = millis();
+RTC_DS3231 rtc;                   // the RTC must be set to UTC
+TinyClockTimeSource clockSource;
+
+void syncClock() {
+  uint32_t sec = rtc.now().unixtime();
+  uint32_t start = millis();
+  while (rtc.now().unixtime() == sec && millis() - start < 1100) {
   }
-  uint64_t getTimeMs() {
-    if (_sec == 0) return 0;
-    return _sec * 1000ULL + (millis() - _ms);
-  }
- protected:
-  uint32_t _sec = 0, _ms = 0;
-};
+  clockSource.setTime(rtc.now().unixtime(), 0);  // start of the second
+}
 ```
-- The time is only good to about **one second**: reading the RTC returns the whole second, but not how far we are in the second. You get a better result if you read the RTC again until the second changes and take the millis at this moment (or use the square wave output of the DS3231 as PPS).
-- Call `sync()` regularly (e.g. every few minutes): `millis()` is not as exact as the RTC, and the correction factor of the `TinyNTPClient` does not apply here.
+Call `syncClock()` at the start and every few minutes, then `server.begin(clockSource)`. The complete sketch is [ntp-wifi-server-rtc](https://github.com/pschatzmann/TinyNTPClient/blob/main/examples/ntp-wifi-server-rtc/ntp-wifi-server-rtc.ino) (not tested on hardware).
+
+- Without the wait for the second change, the time is only good to about **one second**: the RTC returns the whole second, but not how far we are in the second.
+- `millis()` is not as exact as the RTC, and the correction factor of the `TinyNTPClient` does not apply here: sync regularly.
 - A DS3231 is temperature compensated and is accurate to a few seconds per year. The DS1307 and similar chips can be off by minutes per month.
 - An RTC is only as good as the time it was set to. Use it as a **fallback** for the time of the internet or the GPS rather than as the only source, and give it a **high stratum** (e.g. 8 to 10) so that clients prefer other servers.
 
@@ -147,10 +152,9 @@ A time source can use several sources with a fallback, e.g. the NTP client first
 class FallbackTimeSource {
  public:
   uint64_t getTimeMs() {
-    uint64_t t = ntp.getTimeMs();     // 0 until the first update
-    return t != 0 ? t : rtc.getTimeMs();
+    uint64_t t = ntp.getTimeMs();  // 0 until the first update
+    return t != 0 ? t : clockSource.getTimeMs();
   }
-  RtcTimeSource rtc;
 };
 ```
 Keep in mind that the stratum of the server is a single value. If the source can change, set the stratum to the worst one.
